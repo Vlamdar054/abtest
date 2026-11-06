@@ -1,38 +1,23 @@
-# STATUS (оновлено після етапу «Student + Z-Score + SRM»)
-
-## Етап 2a (новий)
-- `stat_metrics.student_ttest` (класичний, pooled, df=n_a+n_b−2) — тема №10; у `analysis.py` додано student_p_value/t/CI. Welch лишається основним як робастніший при нерівних дисперсіях.
-- `data_preprocessing.make_zscore_sensitivity_sample`: |z|>ZSCORE_THRESHOLD (3.0), середнє/std на пулі A+B, зведення по групах; RAW не змінюється.
-- `run_full_analysis`: 3 сценарії RAW / IQR_sensitivity / ZScore_sensitivity (9 рядків). Streamlit radio оновлено.
-- `stat_metrics.srm_test` (χ² GOF, очікування у config: SRM_EXPECTED_RATIO, SRM_ALPHA=0.001) → results/srm_check.csv; лише діагностика.
-- Тести: +6 (`tests/test_zscore_srm_student.py`); 25/25 через міні-шим (pytest відсутній, мережі немає) — запустіть `pytest -q` у PyCharm.
-- main.py перевірено лише на СИНТЕТИЧНИХ даних; реального cookie_cats.csv немає.
-
-## Далі (етап 2b)
-Симуляції викиду 49 854 (сценарії A,B,C,[D],E) з парною MC-похибкою Welch−Bootstrap, окремий CSV і режим `--outlier-sim`; перевірити, що 49 854 є в реальних даних і в якій групі.
-
----
-(нижче — стан після попереднього етапу)
+# STATUS (після етапу 2b — код готовий, реальний CSV не запускався)
 
 ## Готово
-- `src/bootstrap.py`: `bootstrap_mean_test` — studentized null-centered Bootstrap-тест різниці середніх (двосторонній, p=(k+1)/(B+1), seed/rng, пакети, нульова дисперсія).
-- `src/simulations.py`: `compare_welch_bootstrap` — Welch і Bootstrap на ТИХ САМИХ вибірках; A/A (FPR) і Power (+1,+3,+5,+10); зберігає MC SE, seed, alpha, n, n_boot. Класичні симуляції беруть значення з `config.py`.
-- `src/analysis.py`: `bootstrap_p_value`, `p_adjusted_bootstrap`, `significant_bootstrap_after_bonferroni`, `ci_level` (звичайні 95 % ІД).
-- `main.py`: виводить bootstrap_p_value; `--simulations` пише `welch_vs_bootstrap_simulation.csv`.
-- `config.py`: N_SIMULATIONS=10_000, N_SIMULATIONS_BOOT=2_000, N_BOOT_SIM=500, POWER_ROUND_EFFECTS.
-- Тести: `tests/test_bootstrap_test.py` (+1 у `test_analysis.py`).
+- Дані: `load_csv`/`validate_dataset`, SQLite (`database/`), IQR і Z-Score (|z|>3, пул A+B) sensitivity; RAW — основний.
+- Тести середніх: Student (pooled), Welch (основний), studentized null-centered Bootstrap-тест (p=(k+1)/(B+1)), Bootstrap CI; Levene (median) як діагностика рівності дисперсій. Retention: Z-test, χ², Bootstrap CI. Bonferroni на 3 метрики.
+- `run_full_analysis`: сценарії RAW / IQR_sensitivity / ZScore_sensitivity (9 рядків; колонки student_*, bootstrap_p_value, levene_p_value).
+- SRM: `srm_test` (config: SRM_EXPECTED_RATIO=50/50 — потребує підтвердження дизайном, SRM_ALPHA=0.001); лише діагностика → `results/srm_check.csv`, показується в Streamlit.
+- Симуляції Welch vs Bootstrap (`--simulations`): A/A і Power на однакових вибірках, MC SE.
+- Дослідження викиду 49 854 (`python main.py --outlier-sim [--iterations N]`, `src/outlier_simulations.py`): сценарії A, B, C, D, E (ефекти +1/+3/+5/+10 для структур B та C; викид не зсувається); перевірка наявності/групи викиду; парна MC-похибка (d=reject_welch−reject_boot); CSV `results/outlier_sim_{A,B,C,D,E}.csv`. Сценарій D позначено «NOT nominal FPR». Групи завжди n=3000 (з викидом: 2999 звичайних + 1).
+- Streamlit: Student/Bootstrap/Levene p, SRM, окреме відображення вилучень для IQR і Z-Score.
 
 ## Перевірка
-- 19/19 тестів пройшли через власний запускач (pytest у середовищі відсутній, мережі немає) — на вашій машині запустіть `pytest -q`.
-- `main.py` і шлях `--simulations` виконані на СИНТЕТИЧНИХ даних (30 000 рядків, Pareto-хвіст) — не на реальному cookie_cats.csv.
-- Benchmark: Bootstrap-тест n=3000, B=500 ≈ 35 мс; ітерація порівняння ≈ 30 мс. Очікувано: повне порівняння (5 сценаріїв × 2000) ≈ 5 хв; A/A 10 000 ≈ 10 с; Power 10 000 ≈ 1 хв.
+- 32/32 тести (через міні-шим; pytest у середовищі Claude відсутній — запускайте `pytest -q`).
+- main.py та `--outlier-sim` виконано лише на СИНТЕТИЧНИХ даних. Benchmark: ≈28 мс/ітерацію; повний `--outlier-sim` (12 сценаріїв × 2000) ≈ 12 хв.
 
 ## Обмеження
-- Реального CSV немає: числа на реальних 90 189 гравцях ще не отримано.
-- Повний запуск `--simulations` (10 000 / 2 000 ітерацій) не виконувався, лише короткі (100–400 ітерацій).
-- Bootstrap-тест лише для sum_gamerounds; retention — Z-test + Bootstrap CI.
-- Streamlit не оновлено (не показує bootstrap_p_value).
-- Z-Score, SRM, сценарій примусового викиду, North Star/воронка, записка — наступні етапи.
+- Немає результатів на реальному cookie_cats.csv: SRM, кількість вилучень Z-Score, наявність/група 49 854, FPR/Power — невідомі.
+- Потужність симуляцій — для n=3000/групу, не для реальних ~45 000.
+- Ефекти — сценарні припущення. Bootstrap-тест лише для sum_gamerounds.
+- Не зроблено: North Star/воронка (п. 1.3), пояснювальна записка, README-інструкція користувача.
 
 ## Наступний крок
-Запустити `python main.py --simulations` на реальному `data/cookie_cats.csv`, перевірити FPR ≈ 0.05 для обох методів; далі Z-Score sensitivity + сценарій викиду.
+Запустити на реальному CSV: `python main.py`, потім `python main.py --outlier-sim`; передати results/*.csv для інтерпретації та розділів 2.3 / 3.2.

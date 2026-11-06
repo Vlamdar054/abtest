@@ -151,8 +151,8 @@ def make_zscore_sensitivity_sample(
     для обох груп, межі не залежать від групи (як і в IQR). Це не основний
     результат; RAW-вхід не змінюється (повертається копія).
     """
-    if threshold <= 0:
-        raise ValueError("threshold має бути додатним.")
+    if not np.isfinite(threshold) or threshold <= 0:
+        raise ValueError("threshold має бути скінченним додатним числом.")
     values = df["sum_gamerounds"].to_numpy(dtype=float)
     mean = float(values.mean())
     std = float(values.std(ddof=1)) if len(values) > 1 else 0.0

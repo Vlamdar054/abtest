@@ -94,6 +94,21 @@ def run_pipeline(data_path: str | Path = DATA_PATH, run_simulations: bool = Fals
     return results
 
 
+def run_outlier_mode(data_path: str | Path = DATA_PATH, iterations: int | None = None) -> None:
+    from src.outlier_simulations import (
+        check_outlier_presence, run_outlier_simulation, save_outlier_results,
+    )
+    from config import N_SIMULATIONS_OUTLIER, OUTLIER_VALUE
+    df, _ = validate_dataset(load_csv(data_path))
+    info = check_outlier_presence(df, OUTLIER_VALUE)
+    print(f"Значення {OUTLIER_VALUE}: {info['count']} запис(ів), групи: {info['groups']}")
+    res = run_outlier_simulation(df, iterations=iterations or N_SIMULATIONS_OUTLIER)
+    for path in save_outlier_results(res):
+        print("  -", path.name)
+    print(res[["scenario", "metric_type", "rate_welch", "rate_bootstrap",
+               "paired_diff_welch_minus_boot", "paired_mc_se"]].to_string(index=False))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Аналіз A/B-тесту Cookie Cats")
     parser.add_argument("--data", default=str(DATA_PATH), help="Шлях до cookie_cats.csv")
@@ -101,7 +116,13 @@ def main() -> None:
         "--simulations", action="store_true",
         help="Додатково запустити A/A та Power симуляції (може тривати довше)",
     )
+    parser.add_argument("--outlier-sim", action="store_true",
+                        help="Окремий режим: дослідження впливу викиду (повільно)")
+    parser.add_argument("--iterations", type=int, default=None, help="Ітерацій для --outlier-sim")
     args = parser.parse_args()
+    if args.outlier_sim:
+        run_outlier_mode(args.data, args.iterations)
+        return
     run_pipeline(args.data, run_simulations=args.simulations)
 
 

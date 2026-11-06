@@ -183,8 +183,10 @@ def srm_test(
     """
     if n_a < 0 or n_b < 0 or n_a + n_b == 0:
         raise ValueError("Розміри груп мають бути невід'ємними, сума > 0.")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha має бути між 0 та 1.")
     ratio = np.asarray(expected_ratio, dtype=float)
-    if ratio.shape != (2,) or (ratio <= 0).any():
+    if ratio.shape != (2,) or not np.isfinite(ratio).all() or (ratio <= 0).any():
         raise ValueError("expected_ratio має містити два додатні числа.")
     ratio = ratio / ratio.sum()
     total = n_a + n_b
@@ -196,3 +198,22 @@ def srm_test(
         "chi2_statistic": float(chi2), "degrees_freedom": 1,
         "p_value": float(p_value), "alpha": alpha, "srm_detected": bool(p_value < alpha),
     }
+
+
+def levene_test(a: np.ndarray, b: np.ndarray, alpha: float = 0.05) -> dict[str, float | bool]:
+    """Тест Левена (центрування за медіаною, Brown–Forsythe) на рівність дисперсій.
+
+    Діагностика припущення Student t-test: мала p-value → дисперсії відрізняються,
+    і слід довіряти Welch, а не Student.
+    """
+    x = np.asarray(a, dtype=float)
+    y = np.asarray(b, dtype=float)
+    if len(x) < 2 or len(y) < 2:
+        raise ValueError("Тест Левена потребує вибірки розміру не менше 2.")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha має бути між 0 та 1.")
+    if np.ptp(np.concatenate([x, y])) == 0:
+        return {"statistic": 0.0, "p_value": 1.0, "unequal_variances": False}
+    res = stats.levene(x, y, center="median")
+    return {"statistic": float(res.statistic), "p_value": float(res.pvalue),
+            "unequal_variances": bool(res.pvalue < alpha)}

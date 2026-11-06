@@ -31,6 +31,9 @@ SIMULATION_SAMPLE_SIZE = 3_000
 N_SIMULATIONS_BOOT = 2_000
 N_BOOT_SIM = 500                # ресемплів Bootstrap-тесту всередині однієї симуляції
 POWER_ROUND_EFFECTS = (1, 3, 5, 10)   # сценарні припущення, не бізнес-цілі
+# Дослідження викиду (режим --outlier-sim)
+OUTLIER_VALUE = 49_854
+N_SIMULATIONS_OUTLIER = 2_000
 
 EXPECTED_COLUMNS = (
     "userid",

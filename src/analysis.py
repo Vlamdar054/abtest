@@ -13,6 +13,7 @@ from src.data_preprocessing import (
 from src.stat_metrics import (
     bonferroni_adjust,
     chi_square_2x2,
+    levene_test,
     student_ttest,
     two_proportion_ztest,
     welch_ttest,
@@ -39,6 +40,9 @@ def _analyze_one_scenario(
         group_a["sum_gamerounds"].to_numpy(),
         group_b["sum_gamerounds"].to_numpy(),
         alpha=alpha,
+    )
+    levene = levene_test(
+        group_a["sum_gamerounds"].to_numpy(), group_b["sum_gamerounds"].to_numpy(), alpha=alpha
     )
     boot_rounds = bootstrap_mean_difference(
         group_a["sum_gamerounds"].to_numpy(),
@@ -77,6 +81,8 @@ def _analyze_one_scenario(
         "student_p_value": student["p_value"],
         "student_t_statistic": student["t_statistic"],
         "student_ci_low": student["ci_low"], "student_ci_high": student["ci_high"],
+        "levene_p_value": levene["p_value"],
+        "equal_variance_rejected": levene["unequal_variances"],
     })
 
     # 2–3. Retention: pooled two-proportion Z-test + Bootstrap CI + χ² audit.
@@ -113,6 +119,7 @@ def _analyze_one_scenario(
             "bootstrap_p_value": None,
             "student_p_value": None, "student_t_statistic": None,
             "student_ci_low": None, "student_ci_high": None,
+            "levene_p_value": None, "equal_variance_rejected": None,
         })
 
     # Bonferroni застосовується до трьох наперед визначених основних метрик.
