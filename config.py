@@ -14,6 +14,11 @@ GROUP_B = "gate_40"
 GROUP_ORDER = (GROUP_A, GROUP_B)
 
 ALPHA = 0.05
+ZSCORE_THRESHOLD = 3.0          # |z| > поріг => викид (sensitivity-аналіз)
+# Очікуване співвідношення груп для SRM (gate_30 : gate_40).
+# Припущення 50/50 слід підтвердити за дизайном експерименту.
+SRM_EXPECTED_RATIO = (0.5, 0.5)
+SRM_ALPHA = 0.001               # типовий суворий поріг для SRM-діагностики
 N_BOOT = 2_000
 BOOTSTRAP_BATCH_SIZE = 25
 SEED = 42

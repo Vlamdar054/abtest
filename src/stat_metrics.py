@@ -135,3 +135,64 @@ def bonferroni_adjust(p_values: list[float], alpha: float = 0.05) -> dict[str, l
         "alpha_adjusted": float(alpha / number_of_tests),
         "number_of_tests": number_of_tests,
     }
+
+
+def student_ttest(a: np.ndarray, b: np.ndarray, alpha: float = 0.05) -> dict[str, float]:
+    """Класичний двосторонній t-критерій Стьюдента (рівні дисперсії); різниця B − A.
+
+    Використовує об'єднану (pooled) дисперсію, df = n_a + n_b − 2.
+    """
+    x = np.asarray(a, dtype=float)
+    y = np.asarray(b, dtype=float)
+    if x.ndim != 1 or y.ndim != 1 or len(x) < 2 or len(y) < 2:
+        raise ValueError("Student t-test потребує дві вибірки розміру не менше 2.")
+    if not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ValueError("У вибірках є NaN або нескінченні значення.")
+    if not 0 < alpha < 1:
+        raise ValueError("alpha має бути між 0 та 1.")
+
+    n_a, n_b = len(x), len(y)
+    difference = float(y.mean() - x.mean())
+    pooled_var = ((n_a - 1) * x.var(ddof=1) + (n_b - 1) * y.var(ddof=1)) / (n_a + n_b - 2)
+    degrees_freedom = float(n_a + n_b - 2)
+    standard_error = float(np.sqrt(pooled_var * (1 / n_a + 1 / n_b)))
+    if standard_error == 0:
+        t_stat = 0.0 if difference == 0 else float(np.inf * np.sign(difference))
+        p_value = 1.0 if difference == 0 else 0.0
+        ci_low = ci_high = difference
+    else:
+        t_stat = difference / standard_error
+        p_value = float(2 * stats.t.sf(abs(t_stat), df=degrees_freedom))
+        crit = float(stats.t.ppf(1 - alpha / 2, df=degrees_freedom))
+        ci_low, ci_high = difference - crit * standard_error, difference + crit * standard_error
+    return {
+        "n_a": int(n_a), "n_b": int(n_b), "difference": difference,
+        "t_statistic": float(t_stat), "degrees_freedom": degrees_freedom,
+        "p_value": float(p_value), "ci_low": float(ci_low), "ci_high": float(ci_high),
+        "pooled_sd": float(np.sqrt(pooled_var)),
+    }
+
+
+def srm_test(
+    n_a: int, n_b: int, expected_ratio: tuple[float, float] = (0.5, 0.5), alpha: float = 0.001
+) -> dict[str, float | bool]:
+    """Sample Ratio Mismatch: χ² goodness-of-fit для розміру груп.
+
+    Діагностика, а не фільтр: висновок залежить від підтвердженого
+    очікуваного співвідношення експерименту.
+    """
+    if n_a < 0 or n_b < 0 or n_a + n_b == 0:
+        raise ValueError("Розміри груп мають бути невід'ємними, сума > 0.")
+    ratio = np.asarray(expected_ratio, dtype=float)
+    if ratio.shape != (2,) or (ratio <= 0).any():
+        raise ValueError("expected_ratio має містити два додатні числа.")
+    ratio = ratio / ratio.sum()
+    total = n_a + n_b
+    expected = ratio * total
+    chi2, p_value = stats.chisquare([n_a, n_b], f_exp=expected)
+    return {
+        "n_a": int(n_a), "n_b": int(n_b),
+        "expected_a": float(expected[0]), "expected_b": float(expected[1]),
+        "chi2_statistic": float(chi2), "degrees_freedom": 1,
+        "p_value": float(p_value), "alpha": alpha, "srm_detected": bool(p_value < alpha),
+    }

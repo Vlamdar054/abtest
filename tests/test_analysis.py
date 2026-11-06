@@ -27,8 +27,8 @@ def make_small_dataset():
 
 def test_full_analysis_returns_three_metrics_for_both_scenarios():
     results, iqr = run_full_analysis(make_small_dataset(), n_boot=200, seed=10)
-    assert set(results["scenario"]) == {"RAW", "IQR_sensitivity"}
-    assert len(results) == 6
+    assert set(results["scenario"]) == {"RAW", "IQR_sensitivity", "ZScore_sensitivity"}
+    assert len(results) == 9
     assert set(results["metric"]) == {"sum_gamerounds", "retention_1", "retention_7"}
     assert results["p_adjusted"].between(0, 1).all()
     assert iqr["removed_rows"] >= 0

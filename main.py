@@ -8,11 +8,12 @@ import pandas as pd
 
 from config import (
     ALPHA, DATA_PATH, DB_PATH, N_BOOT, N_SIMULATIONS, RESULTS_DIR, SEED,
-    SIMULATION_SAMPLE_SIZE,
+    SIMULATION_SAMPLE_SIZE, SRM_ALPHA, SRM_EXPECTED_RATIO,
 )
 from database.init_db import initialize_database
 from src.analysis import run_full_analysis
 from src.data_preprocessing import describe_by_group, load_csv, validate_dataset
+from src.stat_metrics import srm_test
 from src.visualization import save_eda_plots, save_effect_plot
 
 
@@ -32,9 +33,14 @@ def run_pipeline(data_path: str | Path = DATA_PATH, run_simulations: bool = Fals
     description = describe_by_group(df)
     description.to_csv(RESULTS_DIR / "descriptive_statistics.csv", index=False)
     print(description.to_string(index=False))
+    srm = srm_test(report.versions["gate_30"], report.versions["gate_40"], SRM_EXPECTED_RATIO, SRM_ALPHA)
+    pd.DataFrame([srm]).to_csv(RESULTS_DIR / "srm_check.csv", index=False)
+    print(f"SRM (очікування {SRM_EXPECTED_RATIO}): chi2={srm['chi2_statistic']:.3f}, "
+          f"p={srm['p_value']:.4g}, SRM виявлено: {srm['srm_detected']} "
+          "(діагностика; залежить від підтвердженого співвідношення).")
     saved_plots = save_eda_plots(df, RESULTS_DIR)
 
-    print("\n4/5 — Статистичний аналіз RAW та IQR sensitivity")
+    print("\n4/5 — Статистичний аналіз RAW + IQR/Z-Score sensitivity")
     results, iqr_summary = run_full_analysis(df, n_boot=N_BOOT, alpha=ALPHA, seed=SEED)
     results.to_csv(RESULTS_DIR / "ab_test_results.csv", index=False)
     effect_plot = save_effect_plot(results, RESULTS_DIR)
@@ -47,6 +53,9 @@ def run_pipeline(data_path: str | Path = DATA_PATH, run_simulations: bool = Fals
         f"IQR lower fence: {iqr_summary['lower_fence']:.4f}",
         f"IQR upper fence: {iqr_summary['upper_fence']:.4f}",
         f"Вилучено у sensitivity-вибірці: {iqr_summary['removed_rows']} ({iqr_summary['removed_percent']:.2f}%)",
+        f"Z-Score: |z|>{iqr_summary['z_zscore_threshold']}, межі {iqr_summary['z_lower_bound']:.2f}..{iqr_summary['z_upper_bound']:.2f}, "
+        f"вилучено {iqr_summary['z_removed_rows']} (gate_30: {iqr_summary['z_removed_gate_30']}, gate_40: {iqr_summary['z_removed_gate_40']}).",
+        f"SRM: p={srm['p_value']:.4g}, виявлено={srm['srm_detected']} (очікування {SRM_EXPECTED_RATIO}).",
         "Увага: RAW є основним аналізом; IQR — лише перевірка чутливості.",
         "Для retention у IQR-сценарії змінюється склад когорти, бо фільтр застосовано за sum_gamerounds.",
         "Bootstrap CI побудовано окремим ресемплінгом усередині груп A та B.",
@@ -57,7 +66,7 @@ def run_pipeline(data_path: str | Path = DATA_PATH, run_simulations: bool = Fals
     print("\nОсновні результати RAW:")
     display_columns = [
         "metric", "value_a", "value_b", "difference_b_minus_a",
-        "p_value", "bootstrap_p_value", "p_adjusted", "bootstrap_ci_low", "bootstrap_ci_high",
+        "p_value", "student_p_value", "bootstrap_p_value", "p_adjusted", "bootstrap_ci_low", "bootstrap_ci_high",
         "significant_after_bonferroni",
     ]
     print(results.loc[results["scenario"] == "RAW", display_columns].to_string(index=False))

@@ -7,10 +7,13 @@ from config import ALPHA, GROUP_ORDER, N_BOOT, SEED, BOOTSTRAP_BATCH_SIZE
 from src.bootstrap import (
     bootstrap_mean_difference, bootstrap_mean_test, bootstrap_proportion_difference,
 )
-from src.data_preprocessing import make_iqr_sensitivity_sample, split_groups
+from src.data_preprocessing import (
+    make_iqr_sensitivity_sample, make_zscore_sensitivity_sample, split_groups,
+)
 from src.stat_metrics import (
     bonferroni_adjust,
     chi_square_2x2,
+    student_ttest,
     two_proportion_ztest,
     welch_ttest,
 )
@@ -28,6 +31,11 @@ def _analyze_one_scenario(
 
     # 1. Кількість раундів: Welch — параметричний тест; Bootstrap — CI.
     welch = welch_ttest(
+        group_a["sum_gamerounds"].to_numpy(),
+        group_b["sum_gamerounds"].to_numpy(),
+        alpha=alpha,
+    )
+    student = student_ttest(
         group_a["sum_gamerounds"].to_numpy(),
         group_b["sum_gamerounds"].to_numpy(),
         alpha=alpha,
@@ -66,6 +74,9 @@ def _analyze_one_scenario(
         "bootstrap_se": boot_rounds["bootstrap_se"],
         "chi2_p_value": None,
         "bootstrap_p_value": boot_test["p_value"],
+        "student_p_value": student["p_value"],
+        "student_t_statistic": student["t_statistic"],
+        "student_ci_low": student["ci_low"], "student_ci_high": student["ci_high"],
     })
 
     # 2–3. Retention: pooled two-proportion Z-test + Bootstrap CI + χ² audit.
@@ -100,6 +111,8 @@ def _analyze_one_scenario(
             "bootstrap_se": boot_result["bootstrap_se"],
             "chi2_p_value": chi_result["p_value"],
             "bootstrap_p_value": None,
+            "student_p_value": None, "student_t_statistic": None,
+            "student_ci_low": None, "student_ci_high": None,
         })
 
     # Bonferroni застосовується до трьох наперед визначених основних метрик.
@@ -127,7 +140,7 @@ def run_full_analysis(
     alpha: float = ALPHA,
     seed: int = SEED,
 ) -> tuple[pd.DataFrame, dict]:
-    """Порівнює RAW-дані та додаткову IQR-вибірку."""
+    """Порівнює RAW (основний) та sensitivity-вибірки IQR і Z-Score."""
     raw_results = _analyze_one_scenario(df, "RAW", n_boot, alpha, seed)
     iqr_df, iqr_summary = make_iqr_sensitivity_sample(df)
 
@@ -135,5 +148,11 @@ def run_full_analysis(
         raise ValueError("Після IQR-фільтрації одна з груп зникла; перевірте дані.")
 
     iqr_results = _analyze_one_scenario(iqr_df, "IQR_sensitivity", n_boot, alpha, seed + 100)
-    results = pd.DataFrame(raw_results + iqr_results)
-    return results, iqr_summary
+
+    z_df, z_summary = make_zscore_sensitivity_sample(df)
+    if z_df["version"].nunique() != 2:
+        raise ValueError("Після Z-Score-фільтрації одна з груп зникла; перевірте дані.")
+    z_results = _analyze_one_scenario(z_df, "ZScore_sensitivity", n_boot, alpha, seed + 200)
+
+    results = pd.DataFrame(raw_results + iqr_results + z_results)
+    return results, {**iqr_summary, **{f"z_{k}": v for k, v in z_summary.items()}}

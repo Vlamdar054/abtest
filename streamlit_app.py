@@ -38,7 +38,7 @@ with st.spinner("Обчислюємо статистичні критерії т
 
 st.subheader("Результати A/B-аналізу")
 st.caption("Основний висновок робиться за RAW-даними. IQR — додаткова перевірка чутливості.")
-scenario = st.radio("Виберіть сценарій", ["RAW", "IQR_sensitivity"], horizontal=True)
+scenario = st.radio("Виберіть сценарій", ["RAW", "IQR_sensitivity", "ZScore_sensitivity"], horizontal=True)
 view = results.loc[results["scenario"] == scenario].copy()
 display = view[[
     "metric", "value_a", "value_b", "difference_b_minus_a", "effect_size",

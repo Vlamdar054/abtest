@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from config import EXPECTED_COLUMNS, GROUP_ORDER
+from config import EXPECTED_COLUMNS, GROUP_ORDER, ZSCORE_THRESHOLD
 
 
 class DatasetValidationError(ValueError):
@@ -139,6 +139,38 @@ def make_iqr_sensitivity_sample(
         "removed_rows": int(removed),
         "removed_percent": float(removed / len(df) * 100) if len(df) else 0.0,
     }
+    return filtered, summary
+
+
+def make_zscore_sensitivity_sample(
+    df: pd.DataFrame, threshold: float = ZSCORE_THRESHOLD
+) -> tuple[pd.DataFrame, dict[str, float | int]]:
+    """Sensitivity-вибірка без записів з |z| > threshold за sum_gamerounds.
+
+    Середнє та std (ddof=1) рахуються на ОБ'ЄДНАНОМУ пулі A+B: однакове правило
+    для обох груп, межі не залежать від групи (як і в IQR). Це не основний
+    результат; RAW-вхід не змінюється (повертається копія).
+    """
+    if threshold <= 0:
+        raise ValueError("threshold має бути додатним.")
+    values = df["sum_gamerounds"].to_numpy(dtype=float)
+    mean = float(values.mean())
+    std = float(values.std(ddof=1)) if len(values) > 1 else 0.0
+    if std == 0:
+        mask = np.ones(len(df), dtype=bool)  # нульова дисперсія: викидів немає
+    else:
+        mask = np.abs((values - mean) / std) <= threshold
+    filtered = df.loc[mask].copy()
+    removed = ~mask
+    summary: dict[str, float | int] = {
+        "zscore_mean": mean, "zscore_std": std, "zscore_threshold": float(threshold),
+        "upper_bound": mean + threshold * std, "lower_bound": mean - threshold * std,
+        "removed_rows": int(removed.sum()),
+        "removed_percent": float(removed.mean() * 100) if len(df) else 0.0,
+    }
+    for version in GROUP_ORDER:
+        in_group = (df["version"] == version).to_numpy()
+        summary[f"removed_{version}"] = int((removed & in_group).sum())
     return filtered, summary
 
 
