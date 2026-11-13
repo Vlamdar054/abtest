@@ -22,6 +22,7 @@ from ab.config import (
 from ab.data import build_data_check_record, load_csv, validate_dataset
 from ab.plots import save_analysis_plots, save_sensitivity_plot
 from ab.sensitivity import exclude_above_quantile
+from ab.simulations import run_simulations as execute_simulations
 from ab.statistics import bonferroni_adjust, student_ttest, two_proportion_ztest, welch_ttest
 
 METRIC_INFO = {
@@ -166,6 +167,7 @@ def run_analysis(
     n_boot: int = N_BOOT,
     seed: int = SEED,
     batch_size: int = BOOTSTRAP_BATCH_SIZE,
+    simulations: bool = False,
 ) -> dict[str, Any]:
     """Запускає RAW аналіз і зберігає відтворювані JSON та графіки."""
     if not np.isfinite(alpha) or not 0 < alpha < 1:
@@ -261,6 +263,13 @@ def run_analysis(
     }
     _write_json(results_dir / "sensitivity.json", sensitivity)
     analysis["plots"].append(sensitivity_plot.name)
+    if simulations:
+        simulation_outputs = execute_simulations(frame, results_dir, seed=seed)
+        analysis["simulation_outputs"] = [
+            "type1_error.json", "power.json", "method_comparison.json", "simulation_config.json",
+            *simulation_outputs["plots"],
+        ]
+        analysis["plots"].extend(simulation_outputs["plots"])
     _write_json(results_dir / "analysis.json", analysis)
     return analysis
 
@@ -274,9 +283,12 @@ def main() -> None:
     parser.add_argument("--n-boot", type=int, default=N_BOOT)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--batch-size", type=int, default=BOOTSTRAP_BATCH_SIZE)
+    parser.add_argument("--simulations", action="store_true",
+                        help="Додатково запустити type-I, power та порівняльні симуляції (до 15 хвилин)")
     args = parser.parse_args()
     result = run_analysis(args.data, args.results, metric=args.metric, alpha=args.alpha,
-                          n_boot=args.n_boot, seed=args.seed, batch_size=args.batch_size)
+                          n_boot=args.n_boot, seed=args.seed, batch_size=args.batch_size,
+                          simulations=args.simulations)
     print(f"Проаналізовано {result['design']['n_a'] + result['design']['n_b']:,} гравців.")
     print(f"JSON та графіки збережено: {Path(args.results).resolve()}")
     for row in result["metrics"]:

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "method": "random-label permutation under pooled empirical H0",
+  "iterations": 2000,
+  "seed": 143,
+  "alpha": 0.05,
+  "bonferroni_family_size": 3,
+  "bonferroni_alpha": 0.016666666666666666,
+  "group_sizes": {
+    "gate_30": 44700,
+    "gate_40": 45489
+  },
+  "assumption": "Under H0, pooled player outcome rows are exchangeable across the randomized labels; all three metric values are shuffled together to preserve within-player dependence.",
+  "metrics": [
+    {
+      "metric": "sum_gamerounds",
+      "iterations": 2000,
+      "n_a": 44700,
+      "n_b": 45489,
+      "alpha": 0.05,
+      "bonferroni_alpha": 0.016666666666666666,
+      "fpr_raw": 0.017,
+      "mc_se_fpr_raw": 0.002890588175441116,
+      "fpr_bonferroni": 0.0005,
+      "mc_se_fpr_bonferroni": 0.0004998749843710925
+    },
+    {
+      "metric": "retention_1",
+      "iterations": 2000,
+      "n_a": 44700,
+      "n_b": 45489,
+      "alpha": 0.05,
+      "bonferroni_alpha": 0.016666666666666666,
+      "fpr_raw": 0.0545,
+      "mc_se_fpr_raw": 0.005075911248239078,
+      "fpr_bonferroni": 0.0175,
+      "mc_se_fpr_bonferroni": 0.002932042803234632
+    },
+    {
+      "metric": "retention_7",
+      "iterations": 2000,
+      "n_a": 44700,
+      "n_b": 45489,
+      "alpha": 0.05,
+      "bonferroni_alpha": 0.016666666666666666,
+      "fpr_raw": 0.0445,
+      "mc_se_fpr_raw": 0.004610843198374892,
+      "fpr_bonferroni": 0.014,
+      "mc_se_fpr_bonferroni": 0.002627165773224065
+    }
+  ],
+  "familywise_error_rate_raw": 0.1045,
+  "mc_se_fwer_raw": 0.006840312492861711,
+  "familywise_error_rate_bonferroni": 0.0295,
+  "mc_se_fwer_bonferroni": 0.003783500363420096,
+  "generated_at_utc": "2026-11-13T18:40:04.931172+00:00"
+}

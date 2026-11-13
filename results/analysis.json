@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-11-13T18:25:48.973377+00:00",
+  "generated_at_utc": "2026-11-13T18:38:38.552297+00:00",
   "input": {
     "path": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
     "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd"
@@ -205,6 +205,16 @@
     "ab_rounds_histogram.png",
     "ab_retention_by_group.png",
     "ab_bootstrap_confidence_intervals.png",
-    "ab_sensitivity_p999.png"
+    "ab_sensitivity_p999.png",
+    "ab_power_curve.png",
+    "ab_welch_bootstrap_comparison.png"
+  ],
+  "simulation_outputs": [
+    "type1_error.json",
+    "power.json",
+    "method_comparison.json",
+    "simulation_config.json",
+    "ab_power_curve.png",
+    "ab_welch_bootstrap_comparison.png"
   ]
 }

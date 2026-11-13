@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "seed_root": 42,
+  "alpha": 0.05,
+  "bonferroni_family_size": 3,
+  "type1_error": {
+    "iterations": 2000,
+    "seed": 143,
+    "method": "random-label permutation under pooled empirical H0"
+  },
+  "power": {
+    "iterations_per_scenario": 1000,
+    "sample_sizes_per_group": [
+      250,
+      500,
+      1000,
+      2500,
+      5000,
+      10000
+    ],
+    "relative_effects": [
+      0.01,
+      0.03,
+      0.05
+    ],
+    "seed": 244
+  },
+  "method_comparison": {
+    "iterations_per_scenario": 300,
+    "bootstrap_replicates_per_test": 200,
+    "sample_sizes_per_group": [
+      100,
+      500,
+      1000
+    ],
+    "effects_rounds": [
+      0.0,
+      1.0
+    ],
+    "distributions": [
+      "normal_moment_matched",
+      "lognormal_moment_matched",
+      "empirical_gate_30",
+      "one_extreme_per_group"
+    ],
+    "seed": 345
+  },
+  "runtime_seconds": 82.3689193999744,
+  "plots": [
+    "ab_power_curve.png",
+    "ab_welch_bootstrap_comparison.png"
+  ],
+  "interpretation_note": "Симуляції є сценарними оцінками методів, а не прогнозами бізнес-ефекту Cookie Cats."
+}
