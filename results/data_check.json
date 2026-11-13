@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "generated_at_utc": "2026-11-13T18:11:17.547288+00:00",
+  "environment": {
+    "python": "3.12.5",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.4",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1"
+  },
+  "input_file": {
+    "path": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
+    "size_bytes": 2707297,
+    "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd",
+    "provenance": "Локальний датасет із наявної копії проєкту; початковий URL завантаження не задокументовано."
+  },
+  "data": {
+    "valid": true,
+    "source": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
+    "row_count": 90189,
+    "column_count": 5,
+    "columns": [
+      "userid",
+      "version",
+      "sum_gamerounds",
+      "retention_1",
+      "retention_7"
+    ],
+    "required_columns": [
+      "userid",
+      "version",
+      "sum_gamerounds",
+      "retention_1",
+      "retention_7"
+    ],
+    "unique_userids": 90189,
+    "duplicate_user_rows": 0,
+    "missing_values_by_column": {
+      "userid": 0,
+      "version": 0,
+      "sum_gamerounds": 0,
+      "retention_1": 0,
+      "retention_7": 0
+    },
+    "unparseable_numeric_by_column": {
+      "userid": 0,
+      "sum_gamerounds": 0,
+      "retention_1": 0,
+      "retention_7": 0
+    },
+    "group_counts": {
+      "gate_30": 44700,
+      "gate_40": 45489
+    },
+    "expected_groups": [
+      "gate_30",
+      "gate_40"
+    ],
+    "checks": {
+      "required_columns_present": true,
+      "no_missing_or_unparseable_values": true,
+      "userid_unique": true,
+      "numeric_values_finite": true,
+      "userid_is_integer": true,
+      "rounds_are_nonnegative_integers": true,
+      "retention_is_binary": true,
+      "expected_groups_present": true,
+      "valid": true
+    },
+    "descriptive_by_group": {
+      "gate_30": {
+        "n": 44700,
+        "rounds_mean": 52.45626398210291,
+        "rounds_median": 17.0,
+        "rounds_std_sample": 256.7164231160407,
+        "rounds_min": 0.0,
+        "rounds_max": 49854.0,
+        "retention_1_rate": 0.4481879194630872,
+        "retention_7_rate": 0.19020134228187918
+      },
+      "gate_40": {
+        "n": 45489,
+        "rounds_mean": 51.29877552814966,
+        "rounds_median": 16.0,
+        "rounds_std_sample": 103.29441621652788,
+        "rounds_min": 0.0,
+        "rounds_max": 2640.0,
+        "retention_1_rate": 0.44228274967574577,
+        "retention_7_rate": 0.18200004396667327
+      }
+    },
+    "rounds_quantiles": {
+      "p50": 16.0,
+      "p90": 134.0,
+      "p95": 221.0,
+      "p99": 493.0,
+      "p99.9": 1073.6240000000107
+    },
+    "outlier_diagnostics": {
+      "iqr_q1": 5.0,
+      "iqr_q3": 51.0,
+      "iqr": 46.0,
+      "iqr_upper_fence": 120.0,
+      "count_above_iqr_upper_fence": 10177,
+      "zscore_threshold": 3.0,
+      "count_abs_zscore_above_threshold": 425,
+      "p99_9_cutoff": 1073.6240000000107,
+      "note": "Діагностика не вилучає рядки; RAW залишається незмінним."
+    },
+    "cleaning_policy": "Не імпутувати та не видаляти рядки мовчки; за помилки зупинити пайплайн."
+  }
+}
