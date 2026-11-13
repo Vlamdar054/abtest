@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-11-13T18:22:23.716185+00:00",
+  "input": {
+    "path": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
+    "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd"
+  },
+  "definitions": {
+    "sum_gamerounds": {
+      "unit": "rounds",
+      "description": "Кількість ігрових раундів на гравця."
+    },
+    "retention_1": {
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D1."
+    },
+    "retention_7": {
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D7."
+    }
+  },
+  "descriptive_by_group": {
+    "gate_30": {
+      "n": 44700,
+      "rounds_mean": 52.45626398210291,
+      "rounds_median": 17.0,
+      "rounds_std_sample": 256.7164231160407,
+      "rounds_min": 0.0,
+      "rounds_max": 49854.0,
+      "retention_1_rate": 0.4481879194630872,
+      "retention_7_rate": 0.19020134228187918
+    },
+    "gate_40": {
+      "n": 45489,
+      "rounds_mean": 51.29877552814966,
+      "rounds_median": 16.0,
+      "rounds_std_sample": 103.29441621652788,
+      "rounds_min": 0.0,
+      "rounds_max": 2640.0,
+      "retention_1_rate": 0.44228274967574577,
+      "retention_7_rate": 0.18200004396667327
+    }
+  },
+  "n_by_group": {
+    "gate_30": 44700,
+    "gate_40": 45489
+  },
+  "primary_direction": "gate_40 − gate_30"
+}
