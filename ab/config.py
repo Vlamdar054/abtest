@@ -24,6 +24,8 @@ N_BOOT = 10_000
 N_PRIMARY_METRICS = 3
 BOOTSTRAP_BATCH_SIZE = 25
 ZSCORE_THRESHOLD = 3.0
+SRM_EXPECTED_RATIO = (0.5, 0.5)
+SRM_ALPHA = 0.001
 
 # Симуляційні параметри є сценаріями для навчального аналізу, не бізнес-прогнозом.
 N_SIMULATIONS_TYPE1 = 2_000

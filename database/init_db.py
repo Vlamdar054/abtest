@@ -7,16 +7,22 @@ from pathlib import Path
 import pandas as pd
 
 from config import DB_PATH, DATA_PATH, DATABASE_DIR
-from src.data_preprocessing import load_csv, validate_dataset
+from ab.data import DataValidationError, load_csv, validate_dataset
+from src.data_preprocessing import DatasetValidationError
 
 
-def initialize_database(data_path: str | Path = DATA_PATH, db_path: str | Path = DB_PATH) -> dict:
+def initialize_database(
+    data_path: str | Path = DATA_PATH,
+    db_path: str | Path = DB_PATH,
+    raw_df: pd.DataFrame | None = None,
+) -> dict[str, str | int | dict[str, int]]:
     """Створює staging/final таблиці та завантажує дані.
 
     Спочатку CSV повністю потрапляє до player_logs_raw. Після валідації
     рядки копіюються до player_logs із PRIMARY KEY та CHECK-обмеженнями.
     """
-    raw_df = load_csv(data_path)
+    if raw_df is None:
+        raw_df = load_csv(data_path)
 
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -27,7 +33,11 @@ def initialize_database(data_path: str | Path = DATA_PATH, db_path: str | Path =
         raw_df.to_sql("player_logs_raw", connection, if_exists="append", index=False)
         connection.commit()  # staging зберігається навіть у разі помилки валідації
 
-        clean_df, report = validate_dataset(raw_df)
+        try:
+            clean_df, report = validate_dataset(raw_df)
+        except DataValidationError as exc:
+            # Keep the public exception type used by the earlier database API.
+            raise DatasetValidationError(str(exc)) from exc
 
         # Перед INSERT у фінальну таблицю дані вже пройшли перевірку.
         connection.executemany(
@@ -40,9 +50,9 @@ def initialize_database(data_path: str | Path = DATA_PATH, db_path: str | Path =
 
     return {
         "database_path": str(db_path),
-        "rows_imported": report.rows,
-        "unique_users": report.unique_users,
-        "versions": report.versions,
+        "rows_imported": report["row_count"],
+        "unique_users": report["unique_userids"],
+        "versions": report["group_counts"],
     }
 
 

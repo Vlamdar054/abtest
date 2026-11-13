@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from ab.statistics import bonferroni_adjust, student_ttest, two_proportion_ztest, welch_ttest
+from ab.statistics import bonferroni_adjust, srm_test, student_ttest, two_proportion_ztest, welch_ttest
 
 
 def test_welch_matches_scipy_including_direction_and_df():
@@ -68,3 +68,12 @@ def test_bonferroni_uses_explicit_or_observed_family_size():
     assert adjusted["p_adjusted"] == pytest.approx([0.03, 0.12, 1.0])
     explicit = bonferroni_adjust([0.01], family_size=3)
     assert explicit["p_adjusted"] == pytest.approx([0.03])
+
+
+def test_srm_respects_expected_ratio_and_uses_diagnostic_alpha():
+    result = srm_test(50_000, 50_000)
+    assert result["p_value"] == pytest.approx(1.0)
+    assert not result["srm_detected"]
+    unequal = srm_test(60_000, 40_000, expected_ratio=(0.5, 0.5))
+    assert unequal["srm_detected"]
+    assert unequal["p_value"] < 0.001

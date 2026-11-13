@@ -1,23 +1,38 @@
-# STATUS (після етапу 2b — код готовий, реальний CSV не запускався)
+# Project status
 
-## Готово
-- Дані: `load_csv`/`validate_dataset`, SQLite (`database/`), IQR і Z-Score (|z|>3, пул A+B) sensitivity; RAW — основний.
-- Тести середніх: Student (pooled), Welch (основний), studentized null-centered Bootstrap-тест (p=(k+1)/(B+1)), Bootstrap CI; Levene (median) як діагностика рівності дисперсій. Retention: Z-test, χ², Bootstrap CI. Bonferroni на 3 метрики.
-- `run_full_analysis`: сценарії RAW / IQR_sensitivity / ZScore_sensitivity (9 рядків; колонки student_*, bootstrap_p_value, levene_p_value).
-- SRM: `srm_test` (config: SRM_EXPECTED_RATIO=50/50 — потребує підтвердження дизайном, SRM_ALPHA=0.001); лише діагностика → `results/srm_check.csv`, показується в Streamlit.
-- Симуляції Welch vs Bootstrap (`--simulations`): A/A і Power на однакових вибірках, MC SE.
-- Дослідження викиду 49 854 (`python main.py --outlier-sim [--iterations N]`, `src/outlier_simulations.py`): сценарії A, B, C, D, E (ефекти +1/+3/+5/+10 для структур B та C; викид не зсувається); перевірка наявності/групи викиду; парна MC-похибка (d=reject_welch−reject_boot); CSV `results/outlier_sim_{A,B,C,D,E}.csv`. Сценарій D позначено «NOT nominal FPR». Групи завжди n=3000 (з викидом: 2999 звичайних + 1).
-- Streamlit: Student/Bootstrap/Levene p, SRM, окреме відображення вилучень для IQR і Z-Score.
+## Current verified version (2026-11-13)
 
-## Перевірка
-- 32/32 тести (через міні-шим; pytest у середовищі Claude відсутній — запускайте `pytest -q`).
-- main.py та `--outlier-sim` виконано лише на СИНТЕТИЧНИХ даних. Benchmark: ≈28 мс/ітерацію; повний `--outlier-sim` (12 сценаріїв × 2000) ≈ 12 хв.
+- The supported end-to-end demonstration command is `python main.py` from the project root. It validates the CSV, refreshes SQLite, runs the named SQL reports, and calls the shared `ab` statistical package.
+- The latest run used the local CSV with SHA-256 `5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd`; it completed with exit code 0. SQL output files were regenerated in `results/`.
+- The primary RAW result is `retention_7`: gate_40 − gate_30 = −0.0082013, Bonferroni-adjusted p = 0.00466275. `sum_gamerounds` and `retention_1` were not significant after the three-metric correction.
+- The SRM diagnostic assumes 50/50 because the source CSV does not document allocation. Under that assumption p = 0.00860799 at the configured diagnostic threshold 0.001; this is not evidence that allocation was actually designed as 50/50.
+- The D1/D7 joint-count table contains 3,599 players with D1=0 and D7=1. Do not describe these fields as a sequential funnel.
+- The updated Streamlit page is a read-only viewer for JSON and plots saved by the CLI. It compiles; a prior AppTest run did not return, so no runtime UI test is claimed. Streamlit is optional; the CLI is the verified route.
+- Latest complete test run: `68 passed` in the project `.venv`.
+- The explanatory paper is still pending. Do not cite figures unless they match the current JSON outputs.
 
-## Обмеження
-- Немає результатів на реальному cookie_cats.csv: SRM, кількість вилучень Z-Score, наявність/група 49 854, FPR/Power — невідомі.
-- Потужність симуляцій — для n=3000/групу, не для реальних ~45 000.
-- Ефекти — сценарні припущення. Bootstrap-тест лише для sum_gamerounds.
-- Не зроблено: North Star/воронка (п. 1.3), пояснювальна записка, README-інструкція користувача.
+## Earlier implementation inventory (historical)
 
-## Наступний крок
-Запустити на реальному CSV: `python main.py`, потім `python main.py --outlier-sim`; передати results/*.csv для інтерпретації та розділів 2.3 / 3.2.
+The notes below describe the project before the current `ab` package became the supported statistical path.
+
+- CSV loading and validation for required columns, missing values, duplicate users, numeric ranges, retention flags, and experiment groups.
+- SQLite staging and validated tables, plus three named SQL reports including window-function queries.
+- EDA summaries and plots, SRM diagnostics, and RAW, IQR, and Z-Score sensitivity analyses.
+- Welch and Student tests, two-proportion Z-test, chi-square audit, Bootstrap intervals and test, effect sizes, and Bonferroni correction.
+- Ordinary 95% and Bonferroni-adjusted 98.33% confidence intervals for the three primary metrics; Hedges' g is included in the results table.
+- Streamlit interface with charts, scenario selection, and CSV export.
+- Optional A/A, power, Welch-versus-Bootstrap, and outlier simulations.
+
+## Data and academic scope
+
+The local checkout currently contains `data/cookie_cats.csv` (90,189 rows) and generated files in `results/`. The dataset and result artifacts are excluded from Git by `.gitignore`, so they may not travel with a source-only checkout. Confirm the CSV source and rerun `python main.py` before citing generated numbers in the course paper. Cookie Cats does not include event timestamps, funnel steps, revenue, or acquisition costs, so calendar cohorts, a complete funnel, LTV, and CAC cannot be calculated from this dataset. Explain this limitation and the chosen North Star metric in the course paper.
+
+The application supports the implementation and analysis sections of the course project. It does not generate the required 25–40 page explanatory paper, source list, presentation, or defense materials.
+
+## Verification
+
+On 2026-11-12, the Bootstrap mean CI and null-centered mean test were made invariant to `batch_size` by using independent random streams for groups A and B. Regression tests cover batch sizes 1, 7, 25, 100, and 1,000, including a supplied RNG for the test. Targeted tests passed (9); the full suite passed (34).
+
+`python main.py` regenerated the core analysis and EDA outputs. The Welch-versus-Bootstrap and outlier simulations were regenerated after the Bootstrap stream change; the A/A and power outputs were left untouched because they do not use the Bootstrap test. Outlier outputs contain 2,000 iterations per scenario and the configured seed. The Claude ZIP was rebuilt on 2026-11-13 and includes the batch-invariant Bootstrap code, regression tests, current results, and the UI handoff. The course DOCX was not modified.
+
+On 2026-11-13, the power-simulation output schema was corrected: zero-effect rows are labeled `FPR`, nonzero-effect rows `Power`, and rejection-rate columns use neutral names. The regression test and full suite pass (35 tests); `python -m compileall -q main.py streamlit_app.py config.py src database` also completes successfully. The Claude ZIP and DeepSeek source bundle were refreshed to include this edit and the new test.

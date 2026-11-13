@@ -1,3 +1,4 @@
+-- query: group_summary
 -- Кількість гравців та середні показники за версіями.
 SELECT
     version,
@@ -9,6 +10,7 @@ FROM player_logs
 GROUP BY version
 ORDER BY version;
 
+-- query: percentile_95
 -- Емпіричний 95-й перцентиль sum_gamerounds за CUME_DIST.
 -- MIN(value) серед рядків із CUME_DIST >= 0.95 повертає перше значення,
 -- для якого накопичена частка досягає/перевищує 95%.
@@ -27,6 +29,7 @@ WHERE cumulative_share >= 0.95
 GROUP BY version
 ORDER BY version;
 
+-- query: top_players
 -- Топ-1% гравців усередині кожної версії за кількістю раундів.
 -- DENSE_RANK ранжує унікальні значення; це не метод обчислення перцентиля.
 WITH ranked AS (

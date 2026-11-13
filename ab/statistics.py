@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import stats
 
-from ab.config import ALPHA
+from ab.config import ALPHA, SRM_ALPHA, SRM_EXPECTED_RATIO
 
 
 def _sample(values: np.ndarray, name: str, *, minimum: int = 2) -> np.ndarray:
@@ -199,4 +199,39 @@ def bonferroni_adjust(
         "alpha": alpha,
         "alpha_adjusted": alpha / count,
         "p_adjusted": np.minimum(values * count, 1).tolist(),
+    }
+
+
+def srm_test(
+    n_a: int,
+    n_b: int,
+    *,
+    expected_ratio: tuple[float, float] = SRM_EXPECTED_RATIO,
+    alpha: float = SRM_ALPHA,
+) -> dict[str, float | int | bool | list[float]]:
+    """Pearson χ² goodness-of-fit як діагностика sample-ratio mismatch."""
+    if not isinstance(n_a, (int, np.integer)) or not isinstance(n_b, (int, np.integer)):
+        raise ValueError("Розміри груп мають бути цілими числами.")
+    if n_a < 0 or n_b < 0 or n_a + n_b == 0:
+        raise ValueError("Розміри груп мають бути невід'ємними, а їх сума > 0.")
+    alpha = _validate_alpha(alpha)
+    ratio = np.asarray(expected_ratio, dtype=float)
+    if ratio.shape != (2,) or not np.isfinite(ratio).all() or (ratio <= 0).any():
+        raise ValueError("expected_ratio має містити два додатні скінченні числа.")
+    ratio = ratio / ratio.sum()
+    observed = np.array([n_a, n_b], dtype=float)
+    expected = ratio * observed.sum()
+    statistic, p_value = stats.chisquare(observed, f_exp=expected)
+    return {
+        "n_a": int(n_a),
+        "n_b": int(n_b),
+        "expected_ratio": ratio.tolist(),
+        "expected_a": float(expected[0]),
+        "expected_b": float(expected[1]),
+        "chi2_statistic": float(statistic),
+        "degrees_freedom": 1,
+        "p_value": float(p_value),
+        "alpha": alpha,
+        "srm_detected": bool(p_value < alpha),
+        "interpretation": "Діагностика чинна лише за підтвердженого очікуваного співвідношення рандомізації.",
     }

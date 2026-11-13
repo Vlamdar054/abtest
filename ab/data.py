@@ -110,6 +110,21 @@ def inspect_dataset(
             "retention_7_rate": _finite_number(group["retention_7"].mean()),
         }
 
+    retention_joint_counts: dict[str, int] = {}
+    retention_values = data[["retention_1", "retention_7"]]
+    if (
+        not retention_values.isna().any().any()
+        and all(retention_values[column].isin((0, 1)).all() for column in retention_values)
+    ):
+        # pandas may infer binary CSV columns as bool; normalize before crosstab.
+        retention_int = retention_values.astype("int8")
+        joint = pd.crosstab(retention_int["retention_1"], retention_int["retention_7"])
+        for d1 in (0, 1):
+            for d7 in (0, 1):
+                retention_joint_counts[f"retention_1={d1},retention_7={d7}"] = int(
+                    joint.loc[d1, d7] if d1 in joint.index and d7 in joint.columns else 0
+                )
+
     valid_rounds = data["sum_gamerounds"].dropna().astype(float)
     quantile_levels = (0.5, 0.9, 0.95, 0.99, 0.999)
     quantiles = {
@@ -154,6 +169,7 @@ def inspect_dataset(
         "expected_groups": list(expected_groups),
         "checks": checks,
         "descriptive_by_group": by_group,
+        "retention_joint_counts": retention_joint_counts,
         "rounds_quantiles": quantiles,
         "outlier_diagnostics": outlier_diagnostics,
         "cleaning_policy": "Не імпутувати та не видаляти рядки мовчки; за помилки зупинити пайплайн.",

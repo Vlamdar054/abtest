@@ -18,12 +18,13 @@ from ab.bootstrap import (
 from ab.config import (
     ALPHA, DEFAULT_DATA_PATH, GROUP_A, GROUP_B, N_BOOT,
     N_PRIMARY_METRICS, RESULTS_DIR, SEED, BOOTSTRAP_BATCH_SIZE,
+    SRM_ALPHA, SRM_EXPECTED_RATIO,
 )
 from ab.data import build_data_check_record, load_csv, validate_dataset
 from ab.plots import save_analysis_plots, save_sensitivity_plot
 from ab.sensitivity import exclude_above_quantile
 from ab.simulations import run_simulations as execute_simulations
-from ab.statistics import bonferroni_adjust, student_ttest, two_proportion_ztest, welch_ttest
+from ab.statistics import bonferroni_adjust, srm_test, student_ttest, two_proportion_ztest, welch_ttest
 
 METRIC_INFO = {
     "sum_gamerounds": {"unit": "rounds", "description": "Кількість ігрових раундів на гравця."},
@@ -183,6 +184,10 @@ def run_analysis(
 
     group_a = frame.loc[frame["version"] == GROUP_A]
     group_b = frame.loc[frame["version"] == GROUP_B]
+    srm = srm_test(
+        int(len(group_a)), int(len(group_b)),
+        expected_ratio=SRM_EXPECTED_RATIO, alpha=SRM_ALPHA,
+    )
     analyzed = _analyze_frame(frame, alpha=alpha, n_boot=n_boot, seed=seed,
                               batch_size=batch_size, metric=metric)
     correction = bonferroni_adjust(
@@ -197,6 +202,7 @@ def run_analysis(
         "design": {
             "group_a": GROUP_A,
             "group_b": GROUP_B,
+            "srm_expected_ratio_assumption": list(SRM_EXPECTED_RATIO),
             "effect_direction": "group_b - group_a",
             "n_a": int(len(group_a)),
             "n_b": int(len(group_b)),
@@ -212,6 +218,7 @@ def run_analysis(
             "bonferroni_alpha": float(alpha / N_PRIMARY_METRICS),
         },
         "correction_check": correction,
+        "diagnostics": {"sample_ratio_mismatch": srm},
         "metrics": analyzed,
     }
     metrics = {

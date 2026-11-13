@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "seed": 42,
-  "generated_at_utc": "2026-11-13T18:38:35.157277+00:00",
+  "generated_at_utc": "2026-11-13T19:43:14.630593+00:00",
   "environment": {
     "python": "3.12.5",
     "platform": "Windows-11-10.0.26300-SP0",
@@ -89,6 +89,12 @@
         "retention_1_rate": 0.44228274967574577,
         "retention_7_rate": 0.18200004396667327
       }
+    },
+    "retention_joint_counts": {
+      "retention_1=0,retention_7=0": 46437,
+      "retention_1=0,retention_7=1": 3599,
+      "retention_1=1,retention_7=0": 26971,
+      "retention_1=1,retention_7=1": 13182
     },
     "rounds_quantiles": {
       "p50": 16.0,

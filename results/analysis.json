@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-11-13T18:38:38.552297+00:00",
+  "generated_at_utc": "2026-11-13T19:43:19.881153+00:00",
   "input": {
     "path": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
     "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd"
@@ -8,6 +8,10 @@
   "design": {
     "group_a": "gate_30",
     "group_b": "gate_40",
+    "srm_expected_ratio_assumption": [
+      0.5,
+      0.5
+    ],
     "effect_direction": "group_b - group_a",
     "n_a": 44700,
     "n_b": 45489,
@@ -35,6 +39,24 @@
       0.2232289658907574,
       0.004662749926842987
     ]
+  },
+  "diagnostics": {
+    "sample_ratio_mismatch": {
+      "n_a": 44700,
+      "n_b": 45489,
+      "expected_ratio": [
+        0.5,
+        0.5
+      ],
+      "expected_a": 45094.5,
+      "expected_b": 45094.5,
+      "chi2_statistic": 6.9024049496058275,
+      "degrees_freedom": 1,
+      "p_value": 0.008607987810836262,
+      "alpha": 0.001,
+      "srm_detected": false,
+      "interpretation": "Діагностика чинна лише за підтвердженого очікуваного співвідношення рандомізації."
+    }
   },
   "metrics": [
     {
@@ -205,16 +227,6 @@
     "ab_rounds_histogram.png",
     "ab_retention_by_group.png",
     "ab_bootstrap_confidence_intervals.png",
-    "ab_sensitivity_p999.png",
-    "ab_power_curve.png",
-    "ab_welch_bootstrap_comparison.png"
-  ],
-  "simulation_outputs": [
-    "type1_error.json",
-    "power.json",
-    "method_comparison.json",
-    "simulation_config.json",
-    "ab_power_curve.png",
-    "ab_welch_bootstrap_comparison.png"
+    "ab_sensitivity_p999.png"
   ]
 }

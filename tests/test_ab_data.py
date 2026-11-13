@@ -26,6 +26,24 @@ def test_valid_dataset_is_typed_and_not_modified():
     assert frame["userid"].dtype == np.dtype("int64")
 
 
+def test_retention_joint_counts_do_not_assume_a_funnel():
+    report = inspect_dataset(valid_frame())
+    assert report["retention_joint_counts"] == {
+        "retention_1=0,retention_7=0": 1,
+        "retention_1=0,retention_7=1": 1,
+        "retention_1=1,retention_7=0": 1,
+        "retention_1=1,retention_7=1": 1,
+    }
+
+
+def test_boolean_retention_columns_are_normalized_before_counting():
+    frame = valid_frame()
+    frame["retention_1"] = frame["retention_1"].astype(bool)
+    frame["retention_7"] = frame["retention_7"].astype(bool)
+    report = inspect_dataset(frame)
+    assert report["retention_joint_counts"]["retention_1=0,retention_7=1"] == 1
+
+
 @pytest.mark.parametrize(
     "mutate",
     [
