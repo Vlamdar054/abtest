@@ -71,3 +71,42 @@ def save_analysis_plots(
     plt.close(figure)
     saved.append(path)
     return saved
+
+
+def save_sensitivity_plot(
+    raw_metrics: list[dict[str, Any]],
+    sensitivity_metrics: list[dict[str, Any]],
+    output_dir: str | Path,
+) -> Path:
+    """Порівнює RAW і p99.9 estimates з Bootstrap CI без змішування одиниць."""
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    raw_by_name = {row["metric"]: row for row in raw_metrics}
+    filtered_by_name = {row["metric"]: row for row in sensitivity_metrics}
+    names = [name for name in raw_by_name if name in filtered_by_name]
+    figure, axes = plt.subplots(1, len(names), figsize=(5 * len(names), 4))
+    if len(names) == 1:
+        axes = [axes]
+    for ax, name in zip(axes, names):
+        scale = 100 if raw_by_name[name]["unit"] == "proportion" else 1
+        for y_position, label, row in (
+            (1, "RAW", raw_by_name[name]),
+            (0, "p99.9 sensitivity", filtered_by_name[name]),
+        ):
+            estimate = float(row["difference_b_minus_a"]) * scale
+            ci = row["bootstrap_ci_95"]
+            low, high = float(ci["ci_low"]) * scale, float(ci["ci_high"]) * scale
+            ax.errorbar(estimate, y_position,
+                        xerr=[[estimate - low], [high - estimate]],
+                        fmt="o", capsize=4, label=label)
+        ax.axvline(0, color="grey", linestyle="--", linewidth=1)
+        ax.set_title(name)
+        ax.set_xlabel("Difference B − A, percentage points" if scale == 100 else "Difference B − A, rounds")
+        ax.set_yticks([0, 1], ["p99.9", "RAW"])
+        ax.grid(axis="x", alpha=0.2)
+    figure.suptitle("RAW та sensitivity після відсікання понад p99.9")
+    figure.tight_layout()
+    path = output / "ab_sensitivity_p999.png"
+    figure.savefig(path, dpi=160)
+    plt.close(figure)
+    return path

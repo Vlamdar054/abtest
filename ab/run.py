@@ -16,11 +16,12 @@ from ab.bootstrap import (
     bootstrap_proportion_difference,
 )
 from ab.config import (
-    ALPHA, DEFAULT_DATA_PATH, GROUP_A, GROUP_B, GROUP_ORDER, N_BOOT,
+    ALPHA, DEFAULT_DATA_PATH, GROUP_A, GROUP_B, N_BOOT,
     N_PRIMARY_METRICS, RESULTS_DIR, SEED, BOOTSTRAP_BATCH_SIZE,
 )
 from ab.data import build_data_check_record, load_csv, validate_dataset
-from ab.plots import save_analysis_plots
+from ab.plots import save_analysis_plots, save_sensitivity_plot
+from ab.sensitivity import exclude_above_quantile
 from ab.statistics import bonferroni_adjust, student_ttest, two_proportion_ztest, welch_ttest
 
 METRIC_INFO = {
@@ -31,10 +32,12 @@ METRIC_INFO = {
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    path.write_text(
+    temporary_path = path.with_name(path.name + ".tmp")
+    temporary_path.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
+    temporary_path.replace(path)
 
 
 def _sha256(path: Path) -> str:
@@ -122,6 +125,38 @@ def _analyze_retention(a: np.ndarray, b: np.ndarray, metric: str, *, alpha: floa
     }
 
 
+def _analyze_frame(frame, *, alpha: float, n_boot: int, seed: int,
+                   batch_size: int, metric: str = "all") -> list[dict[str, Any]]:
+    group_a = frame.loc[frame["version"] == GROUP_A]
+    group_b = frame.loc[frame["version"] == GROUP_B]
+    if group_a.empty or group_b.empty:
+        raise ValueError("Обидві групи мають містити спостереження у кожному сценарії.")
+    analyzed: list[dict[str, Any]] = []
+    if metric in ("all", "sum_gamerounds"):
+        analyzed.append(_analyze_rounds(
+            group_a["sum_gamerounds"].to_numpy(), group_b["sum_gamerounds"].to_numpy(),
+            alpha=alpha, n_boot=n_boot, seed=seed, batch_size=batch_size,
+        ))
+    if metric in ("all", "retention_1"):
+        analyzed.append(_analyze_retention(
+            group_a["retention_1"].to_numpy(), group_b["retention_1"].to_numpy(), "retention_1",
+            alpha=alpha, n_boot=n_boot, seed=seed + 10,
+        ))
+    if metric in ("all", "retention_7"):
+        analyzed.append(_analyze_retention(
+            group_a["retention_7"].to_numpy(), group_b["retention_7"].to_numpy(), "retention_7",
+            alpha=alpha, n_boot=n_boot, seed=seed + 20,
+        ))
+    correction = bonferroni_adjust(
+        [row["p_value"] for row in analyzed], alpha=alpha, family_size=N_PRIMARY_METRICS,
+    )
+    for index, row in enumerate(analyzed):
+        row["p_adjusted_bonferroni"] = correction["p_adjusted"][index]
+        row["significant_after_bonferroni"] = row["p_adjusted_bonferroni"] < alpha
+        row["alpha_adjusted_bonferroni"] = alpha / N_PRIMARY_METRICS
+    return analyzed
+
+
 def run_analysis(
     data_path: str | Path = DEFAULT_DATA_PATH,
     results_dir: str | Path = RESULTS_DIR,
@@ -146,37 +181,11 @@ def run_analysis(
 
     group_a = frame.loc[frame["version"] == GROUP_A]
     group_b = frame.loc[frame["version"] == GROUP_B]
-    if group_a.empty or group_b.empty:
-        raise ValueError("Обидві групи мають містити спостереження.")
-
-    analyzed: list[dict[str, Any]] = []
-    if metric in ("all", "sum_gamerounds"):
-        analyzed.append(_analyze_rounds(
-            group_a["sum_gamerounds"].to_numpy(), group_b["sum_gamerounds"].to_numpy(),
-            alpha=alpha, n_boot=n_boot, seed=seed, batch_size=batch_size,
-        ))
-    if metric in ("all", "retention_1"):
-        analyzed.append(_analyze_retention(
-            group_a["retention_1"].to_numpy(), group_b["retention_1"].to_numpy(), "retention_1",
-            alpha=alpha, n_boot=n_boot, seed=seed + 10,
-        ))
-    if metric in ("all", "retention_7"):
-        analyzed.append(_analyze_retention(
-            group_a["retention_7"].to_numpy(), group_b["retention_7"].to_numpy(), "retention_7",
-            alpha=alpha, n_boot=n_boot, seed=seed + 20,
-        ))
-
+    analyzed = _analyze_frame(frame, alpha=alpha, n_boot=n_boot, seed=seed,
+                              batch_size=batch_size, metric=metric)
     correction = bonferroni_adjust(
-        [row["p_value"] for row in analyzed],
-        alpha=alpha,
-        family_size=N_PRIMARY_METRICS,
+        [row["p_value"] for row in analyzed], alpha=alpha, family_size=N_PRIMARY_METRICS,
     )
-    # The planned primary family is fixed at three metrics even in --metric runs.
-    for index, row in enumerate(analyzed):
-        adjusted_p = correction["p_adjusted"][index]
-        row["p_adjusted_bonferroni"] = adjusted_p
-        row["significant_after_bonferroni"] = adjusted_p < alpha
-        row["alpha_adjusted_bonferroni"] = alpha / N_PRIMARY_METRICS
 
     timestamp = datetime.now(timezone.utc).isoformat()
     analysis = {
@@ -216,6 +225,42 @@ def run_analysis(
     _write_json(results_dir / "metrics.json", metrics)
     plot_paths = save_analysis_plots(frame, analysis, results_dir)
     analysis["plots"] = [path.name for path in plot_paths]
+    _write_json(results_dir / "analysis.json", analysis)
+
+    # Sensitivity analysis is deliberately separate; RAW remains the estimate
+    # used for the primary conclusion.
+    sensitivity_frame, threshold = exclude_above_quantile(frame, quantile=0.999)
+    sensitivity_metrics = _analyze_frame(
+        sensitivity_frame,
+        alpha=alpha,
+        n_boot=n_boot,
+        seed=seed + 1000,
+        batch_size=batch_size,
+        metric=metric,
+    )
+    sensitivity_plot = save_sensitivity_plot(analyzed, sensitivity_metrics, results_dir)
+    sensitivity = {
+        "schema_version": 1,
+        "generated_at_utc": timestamp,
+        "input": analysis["input"],
+        "scenario": "sensitivity_exclude_above_p99_9",
+        "threshold": threshold,
+        "parameters": {
+            "alpha": float(alpha),
+            "n_boot": int(n_boot),
+            "seed": int(seed + 1000),
+            "bonferroni_family_size": N_PRIMARY_METRICS,
+        },
+        "retention_caveat": (
+            "Фільтр за кількістю раундів змінює склад когорти; sensitivity retention "
+            "не є оцінкою початкової повної сукупності."
+        ),
+        "raw_metrics": analyzed,
+        "sensitivity_metrics": sensitivity_metrics,
+        "plot": sensitivity_plot.name,
+    }
+    _write_json(results_dir / "sensitivity.json", sensitivity)
+    analysis["plots"].append(sensitivity_plot.name)
     _write_json(results_dir / "analysis.json", analysis)
     return analysis
 

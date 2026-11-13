@@ -1,0 +1,362 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-11-13T18:25:48.973377+00:00",
+  "input": {
+    "path": "D:\\Desktop\\cookie_cats_abtest\\data\\cookie_cats.csv",
+    "sha256": "5ab54d761fbddcd50de7b88e4eaf7837cba4569474f50c043a4d17ee342c46bd"
+  },
+  "scenario": "sensitivity_exclude_above_p99_9",
+  "threshold": {
+    "column": "sum_gamerounds",
+    "quantile": 0.999,
+    "interpolation": "linear",
+    "cutoff": 1073.6240000000107,
+    "rows_before": 90189,
+    "rows_excluded": 91,
+    "rows_after": 90098,
+    "excluded_percent": 0.10089922274335009,
+    "excluded_by_group": {
+      "gate_30": 41,
+      "gate_40": 50
+    },
+    "note": "Sensitivity-сценарій; основний аналіз використовує всі RAW-рядки."
+  },
+  "parameters": {
+    "alpha": 0.05,
+    "n_boot": 10000,
+    "seed": 1042,
+    "bonferroni_family_size": 3
+  },
+  "retention_caveat": "Фільтр за кількістю раундів змінює склад когорти; sensitivity retention не є оцінкою початкової повної сукупності.",
+  "raw_metrics": [
+    {
+      "metric": "sum_gamerounds",
+      "unit": "rounds",
+      "description": "Кількість ігрових раундів на гравця.",
+      "n_a": 44700,
+      "n_b": 45489,
+      "value_a": 52.45626398210291,
+      "value_b": 51.29877552814966,
+      "difference_b_minus_a": -1.157488453953249,
+      "primary_method": "Welch two-sample t-test",
+      "test_statistic": -0.885437433127067,
+      "degrees_freedom": 58595.481422574,
+      "p_value": 0.37592438409326173,
+      "confidence_interval_95": {
+        "low": -3.7197051164946457,
+        "high": 1.4047282085881476
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -4.287109424744157,
+        "high": 1.972132516837659
+      },
+      "student_t_test_secondary": {
+        "n_a": 44700,
+        "n_b": 45489,
+        "difference_b_minus_a": -1.157488453953249,
+        "standard_error": 1.2990270347305823,
+        "t_statistic": -0.8910426211362966,
+        "degrees_freedom": 90187,
+        "p_value": 0.37290868247405196,
+        "ci_level": 0.95,
+        "ci_low": -3.7035688269172344,
+        "ci_high": 1.3885919190107363,
+        "pooled_sd": 195.05108034848908
+      },
+      "bootstrap_ci_95": {
+        "estimate": -1.157488453953249,
+        "ci_level": 0.95,
+        "ci_low": -4.102957772850466,
+        "ci_high": 0.9774518698819575,
+        "bootstrap_se": 1.3183425382928438,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -4.887737359765858,
+        "adjusted_ci_high": 1.3098233618615165
+      },
+      "bootstrap_ci_median_95": {
+        "estimate": -1.0,
+        "ci_level": 0.95,
+        "ci_low": -1.0,
+        "ci_high": 0.0,
+        "bootstrap_se": 0.25479106999448564,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -1.0,
+        "adjusted_ci_high": 0.0
+      },
+      "bootstrap_test": {
+        "t_observed": -0.885437433127067,
+        "difference_b_minus_a": -1.157488453953249,
+        "p_value": 0.43455654434556545,
+        "extreme_count": 4345,
+        "n_boot": 10000,
+        "seed": 43
+      },
+      "effect_sizes": {
+        "cohen_d": -0.0059342837367791865,
+        "hedges_g": -0.0059342343868158875
+      },
+      "p_adjusted_bonferroni": 1.0,
+      "significant_after_bonferroni": false,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    },
+    {
+      "metric": "retention_1",
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D1.",
+      "n_a": 44700,
+      "n_b": 45489,
+      "value_a": 0.4481879194630872,
+      "value_b": 0.44228274967574577,
+      "difference_b_minus_a": -0.005905169787341458,
+      "primary_method": "Pooled two-proportion Z-test",
+      "test_statistic": -1.7840862247974725,
+      "degrees_freedom": 1,
+      "p_value": 0.07440965529691913,
+      "confidence_interval_95": {
+        "low": -0.012392439449445217,
+        "high": 0.0005820998747623016
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -0.013828985045965397,
+        "high": 0.0020186454712824813
+      },
+      "welch_t_test_secondary": {
+        "p_value": 0.07441443713953826,
+        "t_statistic": -1.7840774867039824,
+        "note": "Допоміжне порівняння; для бінарної метрики основним є тест часток."
+      },
+      "bootstrap_ci_95": {
+        "estimate": -0.005905169787341458,
+        "ci_level": 0.95,
+        "ci_low": -0.012397802935173802,
+        "ci_high": 0.0005395165229856052,
+        "bootstrap_se": 0.003308233731786549,
+        "n_boot": 10000,
+        "seed": 52,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -0.014047133749128209,
+        "adjusted_ci_high": 0.002027261439855444
+      },
+      "effect_sizes": {
+        "cohen_h": -0.011881898259223478
+      },
+      "p_adjusted_bonferroni": 0.2232289658907574,
+      "significant_after_bonferroni": false,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    },
+    {
+      "metric": "retention_7",
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D7.",
+      "n_a": 44700,
+      "n_b": 45489,
+      "value_a": 0.19020134228187918,
+      "value_b": 0.18200004396667327,
+      "difference_b_minus_a": -0.008201298315205913,
+      "primary_method": "Pooled two-proportion Z-test",
+      "test_statistic": -3.164358912748191,
+      "degrees_freedom": 1,
+      "p_value": 0.001554249975614329,
+      "confidence_interval_95": {
+        "low": -0.013281552418885545,
+        "high": -0.0031210442115262808
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -0.014406527491908464,
+        "high": -0.001996069138503361
+      },
+      "welch_t_test_secondary": {
+        "p_value": 0.001556530181006654,
+        "t_statistic": -3.164028946774232,
+        "note": "Допоміжне порівняння; для бінарної метрики основним є тест часток."
+      },
+      "bootstrap_ci_95": {
+        "estimate": -0.008201298315205913,
+        "ci_level": 0.95,
+        "ci_low": -0.013404136939367758,
+        "ci_high": -0.003084270502154017,
+        "bootstrap_se": 0.0025965721593229915,
+        "n_boot": 10000,
+        "seed": 62,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -0.0144905748288435,
+        "adjusted_ci_high": -0.0019987749822547316
+      },
+      "effect_sizes": {
+        "cohen_h": -0.021074001016365917
+      },
+      "p_adjusted_bonferroni": 0.004662749926842987,
+      "significant_after_bonferroni": true,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    }
+  ],
+  "sensitivity_metrics": [
+    {
+      "metric": "sum_gamerounds",
+      "unit": "rounds",
+      "description": "Кількість ігрових раундів на гравця.",
+      "n_a": 44659,
+      "n_b": 45439,
+      "value_a": 50.0920978974003,
+      "value_b": 49.8099209929796,
+      "difference_b_minus_a": -0.28217690442070165,
+      "primary_method": "Welch two-sample t-test",
+      "test_statistic": -0.4583133178218844,
+      "degrees_freedom": 90067.88815607068,
+      "p_value": 0.6467284631928547,
+      "confidence_interval_95": {
+        "low": -1.4889146986298145,
+        "high": 0.9245608897884112
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -1.7561433031951195,
+        "high": 1.1917894943537162
+      },
+      "student_t_test_secondary": {
+        "n_a": 44659,
+        "n_b": 45439,
+        "difference_b_minus_a": -0.28217690442070165,
+        "standard_error": 0.6156837137583439,
+        "t_statistic": -0.45831471275762253,
+        "degrees_freedom": 90096,
+        "p_value": 0.646727460818467,
+        "ci_level": 0.95,
+        "ci_low": -1.4889110207187979,
+        "ci_high": 0.9245572118773946,
+        "pooled_sd": 92.39936146106426
+      },
+      "bootstrap_ci_95": {
+        "estimate": -0.28217690442070165,
+        "ci_level": 0.95,
+        "ci_low": -1.4894926779405815,
+        "ci_high": 0.9282840376228269,
+        "bootstrap_se": 0.6172059331900762,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -1.752112713631607,
+        "adjusted_ci_high": 1.1865973080626488
+      },
+      "bootstrap_ci_median_95": {
+        "estimate": -1.0,
+        "ci_level": 0.95,
+        "ci_low": -1.0,
+        "ci_high": 0.0,
+        "bootstrap_se": 0.28118658678830855,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -1.0,
+        "adjusted_ci_high": 0.0
+      },
+      "bootstrap_test": {
+        "t_observed": -0.4583133178218844,
+        "difference_b_minus_a": -0.28217690442070165,
+        "p_value": 0.6527347265273473,
+        "extreme_count": 6527,
+        "n_boot": 10000,
+        "seed": 1043
+      },
+      "effect_sizes": {
+        "cohen_d": -0.003053883706107719,
+        "hedges_g": -0.003053858284123002
+      },
+      "p_adjusted_bonferroni": 1.0,
+      "significant_after_bonferroni": false,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    },
+    {
+      "metric": "retention_1",
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D1.",
+      "n_a": 44659,
+      "n_b": 45439,
+      "value_a": 0.44770371033834166,
+      "value_b": 0.44171306586852704,
+      "difference_b_minus_a": -0.005990644469814621,
+      "primary_method": "Pooled two-proportion Z-test",
+      "test_statistic": -1.8092107323024273,
+      "degrees_freedom": 1,
+      "p_value": 0.07041827093009762,
+      "confidence_interval_95": {
+        "low": -0.012480419408062403,
+        "high": 0.0004991304684331607
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -0.01391751977470934,
+        "high": 0.0019362308350800977
+      },
+      "welch_t_test_secondary": {
+        "p_value": 0.07042288158963338,
+        "t_statistic": -1.8092025033758656,
+        "note": "Допоміжне порівняння; для бінарної метрики основним є тест часток."
+      },
+      "bootstrap_ci_95": {
+        "estimate": -0.005990644469814621,
+        "ci_level": 0.95,
+        "ci_low": -0.012516293985292899,
+        "ci_high": 0.0004692207301008966,
+        "bootstrap_se": 0.003303614997968686,
+        "n_boot": 10000,
+        "seed": 1052,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -0.013814138635238612,
+        "adjusted_ci_high": 0.001764579695978618
+      },
+      "effect_sizes": {
+        "cohen_h": -0.012055300942621638
+      },
+      "p_adjusted_bonferroni": 0.21125481279029285,
+      "significant_after_bonferroni": false,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    },
+    {
+      "metric": "retention_7",
+      "unit": "proportion",
+      "description": "Частка гравців, що повернулися на D7.",
+      "n_a": 44659,
+      "n_b": 45439,
+      "value_a": 0.1894578920262433,
+      "value_b": 0.1811439512313211,
+      "difference_b_minus_a": -0.008313940794922203,
+      "primary_method": "Pooled two-proportion Z-test",
+      "test_statistic": -3.2115405851951313,
+      "degrees_freedom": 1,
+      "p_value": 0.0013202532048027257,
+      "confidence_interval_95": {
+        "low": -0.013388308254652169,
+        "high": -0.0032395733351922385
+      },
+      "confidence_interval_bonferroni": {
+        "level": 0.9833333333333333,
+        "low": -0.014511979785062457,
+        "high": -0.00211590180478195
+      },
+      "welch_t_test_secondary": {
+        "p_value": 0.0013222517271512814,
+        "t_statistic": -3.211206863282313,
+        "note": "Допоміжне порівняння; для бінарної метрики основним є тест часток."
+      },
+      "bootstrap_ci_95": {
+        "estimate": -0.008313940794922203,
+        "ci_level": 0.95,
+        "ci_low": -0.013398972761947283,
+        "ci_high": -0.0031387910273813612,
+        "bootstrap_se": 0.0026071124571258393,
+        "n_boot": 10000,
+        "seed": 1062,
+        "adjusted_ci_level": 0.9833333333333333,
+        "adjusted_ci_low": -0.0145985017104023,
+        "adjusted_ci_high": -0.002078208176605919
+      },
+      "effect_sizes": {
+        "cohen_h": -0.02139903166707946
+      },
+      "p_adjusted_bonferroni": 0.0039607596144081774,
+      "significant_after_bonferroni": true,
+      "alpha_adjusted_bonferroni": 0.016666666666666666
+    }
+  ],
+  "plot": "ab_sensitivity_p999.png"
+}
