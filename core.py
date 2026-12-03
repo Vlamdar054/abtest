@@ -63,6 +63,7 @@ def mc_se(p, n):
 # ---------- перевірки даних ----------
 
 def load_and_check(path=DATA):
+    """Завантажує дані та перевіряє їхню придатність до аналізу."""
     df = pd.read_csv(path)
     missing = [c for c in REQUIRED if c not in df.columns]
     if missing:
@@ -230,6 +231,7 @@ def ci_from(draws, alpha):
 
 
 def analyze(df):
+    """Обчислює різниці між групами та статистичну значущість."""
     c, t = _groups(df)
     xr, yr = c.sum_gamerounds.to_numpy(float), t.sum_gamerounds.to_numpy(float)
     w = welch(xr, yr)
@@ -260,6 +262,7 @@ def pvalues(df):
 
 
 def sensitivity(df, res):
+    """Перевіряє, чи змінюються висновки після вилучення викидів."""
     s = df.sum_gamerounds
     q1, q3 = s.quantile(0.25), s.quantile(0.75)
     iqr = q3 - q1
@@ -299,6 +302,7 @@ def answers(res):
 
 
 def save_graphs(res):
+    """Створює графіки основних результатів у папці graphs/."""
     GRAPHS.mkdir(parents=True, exist_ok=True)
     names = ["sum_gamerounds", "retention_1", "retention_7"]
     titles = ["Раунди (середнє)", "Утримання, день 1 (п.п.)", "Утримання, день 7 (п.п.)"]
@@ -352,6 +356,7 @@ def _jsonable(o):
 
 
 def write_report(doc):
+    """Зберігає результати аналізу у JSON-файл."""
     RESULTS.mkdir(exist_ok=True)
     temporary = REPORT.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(doc, ensure_ascii=False, indent=2, default=_jsonable),
@@ -362,6 +367,7 @@ def write_report(doc):
 # ---------- симуляції (запускаються командою) ----------
 
 def simulate(df):
+    """Моделює похибки, потужність тестів і вплив викидів."""
     rng = np.random.default_rng(SEED)
     rounds = df.sum_gamerounds.to_numpy(float)
     r1 = df.retention_1.to_numpy(bool)
@@ -497,6 +503,7 @@ def interactive(df):
 
 
 def main():
+    """Запускає перевірки, аналіз, графіки та інтерактивні симуляції."""
     df, checks = load_and_check()
     res = analyze(df)
     sens = sensitivity(df, res)

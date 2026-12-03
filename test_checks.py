@@ -6,6 +6,7 @@ from scipy import stats
 import core
 
 
+# Статистичні методи та інтервали
 def test_welch_matches_scipy():
     rng = np.random.default_rng(0)
     x, y = rng.normal(0, 1, 300), rng.normal(0.3, 2, 400)
@@ -36,6 +37,7 @@ def test_adjusted_ci_is_wider():
     assert alo < lo and ahi > hi
 
 
+# Відтворюваність bootstrap
 @pytest.mark.parametrize("batch", [1, 7, 100])
 def test_mean_bootstrap_invariant_to_batch(monkeypatch, batch):
     rng = np.random.default_rng(3)
@@ -56,6 +58,7 @@ def test_bootstrap_test_invariant_to_batch(monkeypatch, batch):
     assert core.boot_test_p(x, y, n_boot=200, seed=5) == ref
 
 
+# Формат відповідей
 def test_answers_text_for_significant_retention():
     res = {
         "sum_gamerounds": {"significant": False, "p_adj": 1.0, "diff": -1.1},
@@ -68,6 +71,7 @@ def test_answers_text_for_significant_retention():
     assert "0,0047" in lines[2]
 
 
+# Перевірки некоректних даних
 def test_invalid_dataset_stops_analysis(tmp_path):
     import pandas as pd
 
@@ -95,6 +99,7 @@ def test_invalid_userid_stops_analysis(tmp_path, user_id):
         core.load_and_check(path)
 
 
+# Результати симуляцій
 def test_simulation_record_includes_mc_error_for_each_family(monkeypatch):
     monkeypatch.setattr(core, "ITER_AA", 2)
     monkeypatch.setattr(core, "ITER_WVB", 2)
