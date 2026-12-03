@@ -88,6 +88,17 @@ def load_and_check(path=DATA):
     nulls = int(df.isna().sum().sum())
     checks.append(("✔" if nulls == 0 else "✖", f"Пропусків: {nulls}"))
 
+    numeric = df[["userid", "sum_gamerounds", "retention_1", "retention_7"]].to_numpy(dtype=float)
+    finite_ok = bool(np.isfinite(numeric).all())
+    checks.append(("✔" if finite_ok else "✖",
+                   "Числові поля містять скінченні значення" if finite_ok
+                   else "Числові поля містять нескінченні значення"))
+
+    id_ok = df.userid.dropna().mod(1).eq(0).all()
+    checks.append(("✔" if id_ok else "✖",
+                   "userid має цілочисловий формат" if id_ok
+                   else "userid містить дробові значення"))
+
     neg = int((df.sum_gamerounds < 0).sum())
     checks.append(("✔" if neg == 0 else "✖", f"Від'ємних раундів: {neg}"))
 
@@ -105,7 +116,8 @@ def load_and_check(path=DATA):
     checks.append(("✔" if group_values_ok else "✖", "Назви груп коректні" if group_values_ok
                    else "Набір має містити лише gate_30 та gate_40"))
 
-    if nulls or neg or not binary_ok or not round_ok or not groups_ok or not group_values_ok or dup:
+    if (nulls or not finite_ok or not id_ok or neg or not binary_ok or not round_ok
+            or not groups_ok or not group_values_ok or dup):
         raise SystemExit("✖ Перевірка даних не пройдена; статистичний аналіз зупинено.")
 
     srm_p = float(stats.chisquare([n_c, n_t], f_exp=[(n_c + n_t) / 2] * 2).pvalue)

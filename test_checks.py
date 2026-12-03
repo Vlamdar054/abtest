@@ -81,6 +81,20 @@ def test_invalid_dataset_stops_analysis(tmp_path):
         core.load_and_check(path)
 
 
+@pytest.mark.parametrize("user_id", [1.5, float("inf")])
+def test_invalid_userid_stops_analysis(tmp_path, user_id):
+    import pandas as pd
+
+    frame = pd.DataFrame({
+        "userid": [user_id, 2], "version": ["gate_30", "gate_40"],
+        "sum_gamerounds": [1, 2], "retention_1": [0, 1], "retention_7": [0, 1],
+    })
+    path = tmp_path / "bad_userid.csv"
+    frame.to_csv(path, index=False)
+    with pytest.raises(SystemExit):
+        core.load_and_check(path)
+
+
 def test_simulation_record_includes_mc_error_for_each_family(monkeypatch):
     monkeypatch.setattr(core, "ITER_AA", 2)
     monkeypatch.setattr(core, "ITER_WVB", 2)
